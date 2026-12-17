@@ -5,6 +5,7 @@
 #include <QAbstractAnimation>
 #include <QAbstractItemView>
 #include <QApplication>
+#include <QDebug>
 #include <QCheckBox>
 #include <QEvent>
 #include <QFile>
@@ -96,6 +97,9 @@ MainWindow::MainWindow(QWidget *parent)
     auto *addLayout = new QHBoxLayout;
     m_itemEdit = new QLineEdit(central);
     m_itemEdit->setPlaceholderText("Название товара");
+    m_itemEdit->setMaxLength(80);
+    m_itemEdit->setValidator(new QRegularExpressionValidator(
+        QRegularExpression("[^\\r\\n]{1,80}"), m_itemEdit));
     m_quantityEdit = new QLineEdit(central);
     m_quantityEdit->setPlaceholderText("Кол-во");
     m_quantityEdit->setMaximumWidth(85);
@@ -110,6 +114,7 @@ MainWindow::MainWindow(QWidget *parent)
 
     m_searchEdit = new QLineEdit(central);
     m_searchEdit->setPlaceholderText("Поиск по списку...");
+    m_searchEdit->setMaxLength(80);
     layout->addWidget(m_searchEdit);
 
     m_proxyModel->setSourceModel(m_itemModel);
@@ -170,6 +175,7 @@ MainWindow::MainWindow(QWidget *parent)
         item->setEditable(false);
         m_itemModel->appendRow(item);
         updateProgress();
+        qInfo().noquote() << "Добавлен товар:" << name;
         showNotification("Добавлен товар: " + name);
         saveData();
     });
@@ -258,6 +264,7 @@ void MainWindow::clearList()
         m_model->removeItem(name);
     updateProgress();
     saveData();
+    qInfo() << "Список очищен";
     showNotification("Список очищен");
 }
 
@@ -279,6 +286,7 @@ void MainWindow::saveList()
         stream << (item->checkState() == Qt::Checked ? "[x] " : "[ ] ")
                << item->text() << "\n";
     }
+    qInfo().noquote() << "Список экспортирован:" << path;
     showNotification("Список сохранён");
 }
 
@@ -296,6 +304,7 @@ void MainWindow::updateProgress()
 
 void MainWindow::showError(const QString &message)
 {
+    qWarning().noquote() << message;
     showNotification(message);
 }
 
@@ -371,6 +380,7 @@ void MainWindow::loadData()
 
 void MainWindow::importItems()
 {
+    qInfo() << "Открыт диалог импорта";
     if (m_importThread)
         return;
 
@@ -430,6 +440,7 @@ void MainWindow::finishImport(const QStringList &items)
         m_quantityEdit->setText(previousQuantity);
     }
     saveData();
+    qInfo() << "Импорт завершён, добавлено:" << added;
     showNotification(QString("Импортировано товаров: %1").arg(added));
 }
 
